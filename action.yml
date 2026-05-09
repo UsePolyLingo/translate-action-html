@@ -1,0 +1,148 @@
+name: PolyLingo Translate HTML
+description: Scan HTML files, translate with PolyLingo (format html), write subdir or suffix layouts; delta mode and optional PR.
+author: UsePolyLingo
+branding:
+  icon: globe
+  color: green
+
+inputs:
+  api_key:
+    description: PolyLingo API key (store as a secret).
+    required: true
+  api_url:
+    description: Optional API base URL (default https://api.usepolylingo.com/v1).
+    required: false
+    default: ''
+  source_dir:
+    description: Directory to scan for HTML files (relative to repo root).
+    required: false
+    default: '.'
+  source_locale:
+    description: Source language code sent to the API.
+    required: false
+    default: en
+  locales:
+    description: Comma-separated target language codes (e.g. fr,de,es,ja).
+    required: true
+  glob:
+    description: Glob pattern for HTML files (relative to source_dir).
+    required: false
+    default: '**/*.html'
+  exclude:
+    description: Comma-separated glob patterns to exclude (relative to source_dir).
+    required: false
+    default: ''
+  output_layout:
+    description: Output layout — subdir (default) or suffix.
+    required: false
+    default: subdir
+  output_dir:
+    description: Root directory for translated HTML (relative to repo root). Defaults to source_dir when empty.
+    required: false
+    default: ''
+  model:
+    description: Model tier — standard or advanced.
+    required: false
+    default: standard
+  locale_concurrency:
+    description: Number of source files to translate in parallel.
+    required: false
+    default: '3'
+  delta:
+    description: When true, only translate files whose content hash changed vs baseline.
+    required: false
+    default: 'true'
+  use_jobs_api:
+    description: Use async jobs API instead of synchronous translate (better for very large HTML).
+    required: false
+    default: 'false'
+  jobs_timeout:
+    description: Jobs polling timeout in seconds when use_jobs_api is true.
+    required: false
+    default: '1200'
+  commit:
+    description: Commit translated files on the current branch and push.
+    required: false
+    default: 'false'
+  commit_message:
+    description: Commit message for commit or PR title.
+    required: false
+    default: 'chore(i18n): sync html translations'
+  open_pr:
+    description: Push a branch and open a pull request instead of committing to the current branch.
+    required: false
+    default: 'false'
+  pr_base_branch:
+    description: Base branch for pull requests when open_pr is true.
+    required: false
+    default: main
+  fail_on_error:
+    description: Fail the step if any file fails to translate.
+    required: false
+    default: 'true'
+
+outputs:
+  files_translated:
+    description: Newline-separated source paths (relative to source_dir) that were translated this run.
+    value: ${{ steps.translate.outputs.files_translated }}
+  files_written:
+    description: Newline-separated paths written under the repo root (outputs + baseline).
+    value: ${{ steps.translate.outputs.files_written }}
+  locales_translated:
+    description: Comma-separated locale codes for this run (requested targets when successful).
+    value: ${{ steps.translate.outputs.locales_translated }}
+  tokens_used:
+    description: Sum of total_tokens reported by the API for this run.
+    value: ${{ steps.translate.outputs.tokens_used }}
+  skipped_files:
+    description: Newline-separated source paths skipped or failed when fail_on_error is false.
+    value: ${{ steps.translate.outputs.skipped_files }}
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Node
+      uses: actions/setup-node@v4
+      with:
+        node-version: '22'
+
+    - name: Install action dependencies
+      shell: bash
+      run: npm ci --omit=dev
+      working-directory: ${{ github.action_path }}
+
+    - name: Translate HTML with PolyLingo
+      id: translate
+      shell: bash
+      env:
+        HTML_API_KEY: ${{ inputs.api_key }}
+        HTML_API_URL: ${{ inputs.api_url }}
+        HTML_REPO_ROOT: ${{ github.workspace }}
+        HTML_SOURCE_DIR: ${{ inputs.source_dir }}
+        HTML_SOURCE_LOCALE: ${{ inputs.source_locale }}
+        HTML_LOCALES: ${{ inputs.locales }}
+        HTML_GLOB: ${{ inputs.glob }}
+        HTML_EXCLUDE: ${{ inputs.exclude }}
+        HTML_OUTPUT_LAYOUT: ${{ inputs.output_layout }}
+        HTML_OUTPUT_DIR: ${{ inputs.output_dir }}
+        HTML_MODEL: ${{ inputs.model }}
+        HTML_LOCALE_CONCURRENCY: ${{ inputs.locale_concurrency }}
+        HTML_DELTA: ${{ inputs.delta }}
+        HTML_USE_JOBS_API: ${{ inputs.use_jobs_api }}
+        HTML_JOBS_TIMEOUT: ${{ inputs.jobs_timeout }}
+        HTML_FAIL_ON_ERROR: ${{ inputs.fail_on_error }}
+      run: node "${{ github.action_path }}/src/index.mjs"
+
+    - name: Commit or open pull request
+      if: inputs.commit == 'true' || inputs.open_pr == 'true'
+      shell: bash
+      env:
+        GITHUB_TOKEN: ${{ github.token }}
+        GITHUB_REPOSITORY: ${{ github.repository }}
+        GITHUB_WORKSPACE: ${{ github.workspace }}
+        GITHUB_RUN_ID: ${{ github.run_id }}
+        HTML_COMMIT: ${{ inputs.commit == 'true' && '1' || '' }}
+        HTML_OPEN_PR: ${{ inputs.open_pr == 'true' && '1' || '' }}
+        HTML_COMMIT_MESSAGE: ${{ inputs.commit_message }}
+        HTML_PR_BASE_BRANCH: ${{ inputs.pr_base_branch }}
+      run: node "${{ github.action_path }}/src/git.mjs"

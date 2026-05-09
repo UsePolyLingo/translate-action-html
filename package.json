@@ -1,0 +1,20 @@
+{
+  "name": "translate-action-html",
+  "version": "1.0.0",
+  "private": false,
+  "description": "GitHub Action: translate HTML files with PolyLingo (format html), delta mode, subdir/suffix output layouts",
+  "license": "MIT",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/UsePolyLingo/translate-action-html.git"
+  },
+  "scripts": {
+    "test": "node test/output.test.mjs"
+  },
+  "dependencies": {
+    "fast-glob": "^3.3.2",
+    "js-sha256": "^0.11.0",
+    "polylingo": "^0.1.3"
+  }
+}

@@ -1,0 +1,27 @@
+# Large Sphinx-style HTML output — prefer jobs API for long documents.
+name: Translate HTML (docs build)
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  translate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: UsePolyLingo/translate-action-html@v1
+        with:
+          api_key: ${{ secrets.POLYLINGO_API_KEY }}
+          source_dir: docs/_build/html
+          source_locale: en
+          locales: fr,de,zh,ja,ko,ar
+          use_jobs_api: 'true'
+          jobs_timeout: '600'
+          delta: 'true'
+          open_pr: 'true'

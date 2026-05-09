@@ -1,0 +1,24 @@
+# Minimal static site — translate built HTML and commit to the same branch.
+name: Translate HTML
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  translate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: UsePolyLingo/translate-action-html@v1
+        with:
+          api_key: ${{ secrets.POLYLINGO_API_KEY }}
+          source_dir: _site
+          source_locale: en
+          locales: fr,de,es,ja
+          delta: 'true'
+          commit: 'true'
